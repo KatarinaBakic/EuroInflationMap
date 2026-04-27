@@ -11,5 +11,4 @@ public class EuroInflationMapApplication {
     public static void main(String[] args) {
         SpringApplication.run(EuroInflationMapApplication.class, args);
     }
-
 }

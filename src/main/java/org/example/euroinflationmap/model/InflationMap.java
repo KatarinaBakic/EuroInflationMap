@@ -7,7 +7,7 @@ import lombok.Data;
 import org.locationtech.jts.geom.Geometry;
 
 @Entity
-@Table(name = "v_inflation_map") // Proveri da li se View u bazi zove ovako ili v_inflacija_mapa
+@Table(name = "v_inflation_map")
 @Data
 public class InflationMap {
     @Id
@@ -25,11 +25,11 @@ public class InflationMap {
     @Column(name = "inflation_rate")
     private Double inflationRate;
 
-    @JsonIgnore // Ovo sprečava Jackson-a da "pukne" (uklanja Error 500)
+    @JsonIgnore
     @Column(columnDefinition = "geometry")
     private Geometry geom;
 
-    @JsonProperty("geometryText") // Ovo će se videti u brauzeru kao običan tekst
+    @JsonProperty("geometryText")
     public String getGeometryText() {
         return (geom != null) ? geom.toString() : null;
     }
