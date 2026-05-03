@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Euro Inflation Map</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.css"/>
+    <link rel="stylesheet" href="/css/style.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+</head>
+<body>
+
+<div id="controls">
+    <label>Period:</label>
+    <select id="periodSelect"></select>
+
+    <label>Inflacija &gt;</label>
+    <input type="number" id="thresholdInput" value="0" step="0.1" style="width:70px" />
+
+    <button onclick="applyFilters()">Primeni</button>
+    <button onclick="resetFilters()">Reset</button>
+    <button onclick="filterByCurrentBbox()">Filter po mapi</button>
+
+    <a href="/stats.html" target="_blank"
+       style="padding:5px 12px; background:#27ae60; color:white;
+          border-radius:4px; text-decoration:none; font-size:13px;">
+        <i class="fa-solid fa-chart-bar"></i> Statistika
+    </a>
+</div>
+
+<div id="map"></div>
+<div id="info-box"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/wicket/1.3.8/wicket.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.js"></script>
+<script src="/js/map.js"></script>
+
+</body>
+</html>
