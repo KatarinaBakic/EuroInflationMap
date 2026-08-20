@@ -1,17 +1,32 @@
 const GEOSERVER_URL = 'http://localhost:8081/geoserver/gis_projekat/wms';
-const API_URL = 'http://localhost:8080/api/inflation';
+const API_URL       = 'http://localhost:8080/api/inflation';
 
 const map = L.map('map').setView([54.5260, 15.2551], 4);
 var countryClicked = false;
-var vectorLayer = null;
-var wmsLayer = null;
+var vectorLayer       = null;
+var wmsLayer          = null;
 
-// Base layer
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+// Base layers
+var osmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
     attribution: '&copy; OpenStreetMap'
-}).addTo(map);
+});
 
-// Rasterski sloj kroz GeoServer
+var naturalEarthLayer = L.tileLayer.wms(GEOSERVER_URL, {
+    layers: 'gis_projekat:natural_earth_3857',
+    format: 'image/png',
+    transparent: false,
+    version: '1.1.1',
+    opacity: 1.0
+});
+/*
+L.tileLayer.wms(GEOSERVER_URL, {
+    layers: 'gis_projekat:ne_10m_ports_3857',
+    format: 'image/png',
+    transparent: true,
+    version: '1.1.1',
+    opacity: 1.0
+}).addTo(map);
+*/
 var topoRaster = L.tileLayer.wms(GEOSERVER_URL, {
     layers: 'gis_projekat:TOPO-WMS',
     format: 'image/png',
@@ -19,8 +34,83 @@ var topoRaster = L.tileLayer.wms(GEOSERVER_URL, {
     version: '1.1.1',
     attribution: '&copy; Mundialis via GeoServer',
     opacity: 0.8
+});
+
+// Dodaj OpenStreetMap kao default
+naturalEarthLayer.addTo(map);
+naturalEarthLayer.setZIndex(0);
+
+//osmLayer.addTo(map);
+//topoRaster.addTo(map);
+//topoRaster.setZIndex(1);
+
+// Vektorski sloj iz Shapefile - glavni gradovi
+var capitalsLayer = L.tileLayer.wms(GEOSERVER_URL, {
+    layers: 'gis_projekat:capitals_europe',
+    format: 'image/png',
+    transparent: true,
+    version: '1.1.1',
+    opacity: 0.9
+})
+capitalsLayer.setZIndex(3);
+
+
+
+
+// Vektorski sloj iz Shapefile - NUTS 2 regije
+var nuts2Layer = L.tileLayer.wms(GEOSERVER_URL, {
+    layers: 'gis_projekat:nuts2_regions',
+    format: 'image/png',
+    transparent: true,
+    version: '1.1.1',
+    opacity: 0.7
 }).addTo(map);
-topoRaster.setZIndex(1);
+
+// Vektorski sloj iz Shapefile - urbane oblasti
+var urbanLayer = L.tileLayer.wms(GEOSERVER_URL, {
+    layers: 'gis_projekat:ne_10m_urban_areas_3857',
+    format: 'image/png',
+    transparent: true,
+    version: '1.1.1',
+    opacity: 0.7
+})
+//nuts2Layer.setZIndex(2);
+
+//urbanLayer.setZIndex(10);
+
+// Vektorski sloj iz Shapefile - luke
+
+
+var portsLayer = L.tileLayer.wms(GEOSERVER_URL, {
+    layers: 'gis_projekat:ne_10m_ports_3857',
+    format: 'image/png',
+    transparent: true,
+    version: '1.1.1',
+    opacity: 0.9
+});
+
+portsLayer.setZIndex(1000);
+// Layer control - switcher
+var baseMaps = {
+    "OpenStreetMap": osmLayer,
+    "Natural Earth (GeoTIFF)": naturalEarthLayer,
+    "Topo (WMS)": topoRaster
+};
+
+var overlayMaps = {
+    "Glavni gradovi": capitalsLayer,
+    "NUTS 2 regije": nuts2Layer,
+    "Urbane oblasti": urbanLayer,
+    "Luke": portsLayer
+};
+
+capitalsLayer.on('add', function() { this.setZIndex(10); });
+nuts2Layer.on('add', function() { this.setZIndex(10); });
+urbanLayer.on('add', function() { this.setZIndex(10); });
+portsLayer.on('add', function() { this.setZIndex(1000); });
+
+L.control.layers(baseMaps, overlayMaps).addTo(map);
+
 
 // ---- Boje ----
 function getColor(d) {
@@ -95,6 +185,11 @@ function drawCountries(data) {
 
     layerGroup.addTo(map);
     vectorLayer = layerGroup;
+
+    if (map.hasLayer(portsLayer)) portsLayer.setZIndex(1000);
+    if (map.hasLayer(urbanLayer)) urbanLayer.setZIndex(1000);
+    if (map.hasLayer(capitalsLayer)) capitalsLayer.setZIndex(1000);
+    if (map.hasLayer(nuts2Layer)) nuts2Layer.setZIndex(1000);
 }
 
 // ---- API pozivi ----

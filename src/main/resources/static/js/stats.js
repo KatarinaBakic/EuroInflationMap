@@ -96,8 +96,8 @@ function sortByColumn(column) {
 
 function sortTable() {
     const search = document.getElementById('searchInput').value.toLowerCase();
-    const col = document.getElementById('sortSelect').value || sortColumn;
-    const dir = document.getElementById('sortDir').value || sortDirection;
+    const col    = document.getElementById('sortSelect').value || sortColumn;
+    const dir    = document.getElementById('sortDir').value || sortDirection;
 
     let filtered = allData.filter(d => d.country.toLowerCase().includes(search));
     filtered.sort((a, b) => {
