@@ -6,7 +6,6 @@ var countryClicked = false;
 var vectorLayer       = null;
 var wmsLayer          = null;
 
-// Base layers
 var osmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
     attribution: '&copy; OpenStreetMap'
 });
@@ -18,15 +17,7 @@ var naturalEarthLayer = L.tileLayer.wms(GEOSERVER_URL, {
     version: '1.1.1',
     opacity: 1.0
 });
-/*
-L.tileLayer.wms(GEOSERVER_URL, {
-    layers: 'gis_projekat:ne_10m_ports_3857',
-    format: 'image/png',
-    transparent: true,
-    version: '1.1.1',
-    opacity: 1.0
-}).addTo(map);
-*/
+
 var topoRaster = L.tileLayer.wms(GEOSERVER_URL, {
     layers: 'gis_projekat:TOPO-WMS',
     format: 'image/png',
@@ -36,15 +27,9 @@ var topoRaster = L.tileLayer.wms(GEOSERVER_URL, {
     opacity: 0.8
 });
 
-// Dodaj OpenStreetMap kao default
 naturalEarthLayer.addTo(map);
 naturalEarthLayer.setZIndex(0);
 
-//osmLayer.addTo(map);
-//topoRaster.addTo(map);
-//topoRaster.setZIndex(1);
-
-// Vektorski sloj iz Shapefile - glavni gradovi
 var capitalsLayer = L.tileLayer.wms(GEOSERVER_URL, {
     layers: 'gis_projekat:capitals_europe',
     format: 'image/png',
@@ -54,10 +39,6 @@ var capitalsLayer = L.tileLayer.wms(GEOSERVER_URL, {
 })
 capitalsLayer.setZIndex(3);
 
-
-
-
-// Vektorski sloj iz Shapefile - NUTS 2 regije
 var nuts2Layer = L.tileLayer.wms(GEOSERVER_URL, {
     layers: 'gis_projekat:nuts2_regions',
     format: 'image/png',
@@ -66,7 +47,6 @@ var nuts2Layer = L.tileLayer.wms(GEOSERVER_URL, {
     opacity: 0.7
 }).addTo(map);
 
-// Vektorski sloj iz Shapefile - urbane oblasti
 var urbanLayer = L.tileLayer.wms(GEOSERVER_URL, {
     layers: 'gis_projekat:ne_10m_urban_areas_3857',
     format: 'image/png',
@@ -74,12 +54,6 @@ var urbanLayer = L.tileLayer.wms(GEOSERVER_URL, {
     version: '1.1.1',
     opacity: 0.7
 })
-//nuts2Layer.setZIndex(2);
-
-//urbanLayer.setZIndex(10);
-
-// Vektorski sloj iz Shapefile - luke
-
 
 var portsLayer = L.tileLayer.wms(GEOSERVER_URL, {
     layers: 'gis_projekat:ne_10m_ports_3857',
@@ -90,7 +64,7 @@ var portsLayer = L.tileLayer.wms(GEOSERVER_URL, {
 });
 
 portsLayer.setZIndex(1000);
-// Layer control - switcher
+
 var baseMaps = {
     "OpenStreetMap": osmLayer,
     "Natural Earth (GeoTIFF)": naturalEarthLayer,
@@ -111,17 +85,15 @@ portsLayer.on('add', function() { this.setZIndex(1000); });
 
 L.control.layers(baseMaps, overlayMaps).addTo(map);
 
-
-// ---- Boje ----
 function getColor(d) {
     return d > 2.0  ? '#800026' :
-        d > 1.0  ? '#BD0026' :
-            d > 0.5  ? '#E31A1C' :
-                d > 0.0  ? '#FC4E2A' :
-                    d > -1.0 ? '#FED976' : '#1a9850';
+           d > 1.0  ? '#BD0026' :
+           d > 0.5  ? '#E31A1C' :
+           d > 0.0  ? '#FC4E2A' :
+           d > -1.0 ? '#FED976' :
+                      '#1a9850';
 }
 
-// ---- WMS parametrizovani sloj ----
 function updateWmsLayer(period) {
     if (wmsLayer) map.removeLayer(wmsLayer);
     wmsLayer = L.tileLayer.wms(GEOSERVER_URL, {
@@ -136,7 +108,6 @@ function updateWmsLayer(period) {
     wmsLayer.setZIndex(2);
 }
 
-// ---- Crtanje država ----
 function drawCountries(data) {
     if (vectorLayer) map.removeLayer(vectorLayer);
     const wkt = new Wkt.Wkt();
@@ -192,7 +163,6 @@ function drawCountries(data) {
     if (map.hasLayer(nuts2Layer)) nuts2Layer.setZIndex(1000);
 }
 
-// ---- API pozivi ----
 function loadData(url) {
     fetch(url)
         .then(r => r.json())
@@ -239,7 +209,6 @@ function sendUpdate(country, rate) {
         .catch(err => console.error('Greška pri slanju:', err));
 }
 
-// ---- Klik na praznu mapu ----
 map.on('click', function(e) {
     if (countryClicked || isDrawing) {
         countryClicked = false;
@@ -252,12 +221,11 @@ map.on('click', function(e) {
     }
 });
 
-// ---- Legenda ----
 const legend = L.control({position: 'bottomright'});
 legend.onAdd = function(map) {
     const div = L.DomUtil.create('div', 'info legend');
     const grades = [-2, 0, 0.5, 1.0, 2.0];
-    div.innerHTML = '<strong>Inflacija (%)</strong><br>';
+    div.innerHTML = '<strong>Inflacija (%)</strong><br><br>';
     for (let i = 0; i < grades.length; i++) {
         div.innerHTML += '<i style="background:' + getColor(grades[i] + 0.1) + '"></i> ' +
             grades[i] + (grades[i+1] ? '&ndash;' + grades[i+1] + '<br>' : '+');
@@ -266,7 +234,6 @@ legend.onAdd = function(map) {
 };
 legend.addTo(map);
 
-// ---- Inicijalno učitavanje perioda ----
 fetch(`${API_URL}/periods`)
     .then(r => r.json())
     .then(periods => {
@@ -286,20 +253,15 @@ fetch(`${API_URL}/periods`)
         updateWmsLayer('2016-03');
     });
 
-// Flag za crtanje
 var isDrawing = false;
-
-// Kada počne crtanje
 map.on('draw:drawstart', function() {
     isDrawing = true;
 });
 
-// Kada završi crtanje
 map.on('draw:drawstop', function() {
     isDrawing = false;
 });
 
-// Draw kontrola
 var drawnItems = new L.FeatureGroup().addTo(map);
 
 var drawControl = new L.Control.Draw({
@@ -317,29 +279,24 @@ var drawControl = new L.Control.Draw({
 });
 map.addControl(drawControl);
 
-// Kada korisnik nacrta polygon
 map.on(L.Draw.Event.CREATED, function(e) {
     var layer = e.layer;
     drawnItems.addLayer(layer);
 
-    // Uzmi WKT geometriju nacrtanog polygona
-    var geojson = layer.toGeoJSON();
+    var geojson     = layer.toGeoJSON();
     var coordinates = geojson.geometry.coordinates;
 
-    // Pitaj korisnika za podatke
-    var countryName = prompt("Unesite naziv nove države:");
+    var countryName= prompt("Unesite naziv nove države:");
     if (!countryName) return;
 
-    var inflationValue = prompt("Unesite stopu inflacije za: " + countryName);
+    var inflationValue= prompt("Unesite stopu inflacije za: " + countryName);
     if (!inflationValue) return;
 
-    var nutsId = prompt("Unesite NUTS ID (npr. RS za Srbiju):");
+    var nutsId= prompt("Unesite NUTS ID (npr. RS za Srbiju):");
     if (!nutsId) return;
 
     var period = getCurrentPeriod();
-
-    // Konvertuj u WKT format
-    var wkt = geojsonToWkt(coordinates);
+    var wkt= geojsonToWkt(coordinates);
 
     sendNewCountry(nutsId, countryName, inflationValue, period, wkt);
 });

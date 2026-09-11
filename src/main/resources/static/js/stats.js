@@ -1,5 +1,5 @@
 const API_URL     = 'http://localhost:8080/api/inflation';
-var allData        = [];
+var allData       = [];
 var sortColumn    = 'inflation_rate';
 var sortDirection = 'desc';
 
@@ -34,12 +34,12 @@ function loadData(period) {
 
 function updateSummary(data) {
     if (data.length === 0) return;
-    const rates = data.map(d => d.inflation_rate).filter(r => r != null);
-    const avg = rates.reduce((a, b) => a + b, 0) / rates.length;
-    const max = Math.max(...rates);
-    const min = Math.min(...rates);
+    const rates      = data.map(d => d.inflation_rate).filter(r => r != null);
+    const avg= rates.reduce((a, b) => a + b, 0) / rates.length;
+    const max= Math.max(...rates);
+    const min= Math.min(...rates);
 
-    document.getElementById('totalCount').textContent = data.length;
+    document.getElementById('totalCount').textContent   = data.length;
     document.getElementById('avgInflation').textContent = avg.toFixed(2) + '%';
     document.getElementById('maxInflation').textContent = max.toFixed(2) + '%';
     document.getElementById('minInflation').textContent = min.toFixed(2) + '%';
@@ -56,9 +56,9 @@ function renderTable(data) {
     const maxRate = Math.max(...data.map(d => Math.abs(d.inflation_rate || 0)));
 
     tbody.innerHTML = data.map((item, index) => {
-        const rate = item.inflation_rate;
-        const cls = rate > 0 ? 'inflation-positive' : rate < 0 ? 'inflation-negative' : 'inflation-neutral';
-        const barWidth = maxRate > 0 ? (Math.abs(rate) / maxRate * 100) : 0;
+        const rate            = item.inflation_rate;
+        const cls      = rate > 0 ? 'inflation-positive' : rate < 0 ? 'inflation-negative' : 'inflation-neutral';
+        const barWidth= maxRate > 0 ? (Math.abs(rate) / maxRate * 100) : 0;
         const barColor = rate > 0 ? '#c0392b' : '#27ae60';
 
         return `
@@ -78,8 +78,8 @@ function renderTable(data) {
 }
 
 function filterTable() {
-    const search = document.getElementById('searchInput').value.toLowerCase();
-    const filtered = allData.filter(d => d.country.toLowerCase().includes(search));
+    const search  = document.getElementById('searchInput').value.toLowerCase();
+    const filtered= allData.filter(d => d.country.toLowerCase().includes(search));
     renderTable(filtered);
     updateSummary(filtered);
 }
@@ -95,9 +95,9 @@ function sortByColumn(column) {
 }
 
 function sortTable() {
-    const search = document.getElementById('searchInput').value.toLowerCase();
-    const col    = document.getElementById('sortSelect').value || sortColumn;
-    const dir    = document.getElementById('sortDir').value || sortDirection;
+    const search= document.getElementById('searchInput').value.toLowerCase();
+    const col   = document.getElementById('sortSelect').value || sortColumn;
+    const dir   = document.getElementById('sortDir').value || sortDirection;
 
     let filtered = allData.filter(d => d.country.toLowerCase().includes(search));
     filtered.sort((a, b) => {

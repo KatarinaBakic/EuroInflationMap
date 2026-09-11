@@ -43,26 +43,25 @@ function switchLanguage(lang) {
     currentLang = lang;
     const t = translations[lang];
 
-    document.getElementById('backLink').textContent = t.backToMap;
-    document.getElementById('pageTitle').textContent = t.title;
-    document.getElementById('searchLabelPeriod').textContent = t.search;
+    document.getElementById('backLink').textContent           = t.backToMap;
+    document.getElementById('pageTitle').textContent          = t.title;
+    document.getElementById('searchLabelPeriod').textContent  = t.search;
     document.getElementById('searchLabelCountry').textContent = t.search;
-    document.getElementById('searchInput').placeholder = t.placeholder;
-    document.getElementById('sortLabel').textContent = t.sortBy;
-    document.getElementById('optCountry').textContent = t.countryName;
-    document.getElementById('optInflation').textContent = t.inflationRate;
-    document.getElementById('optAsc').textContent = t.ascending;
-    document.getElementById('optDesc').textContent = t.descending;
-    document.getElementById('applyBtn').textContent = t.apply;
-    document.getElementById('labelCountries').textContent = t.countries;
-    document.getElementById('labelAvg').textContent = t.avgInflation;
-    document.getElementById('labelMax').textContent = t.maxInflation;
-    document.getElementById('labelMin').textContent = t.minInflation;
-
+    document.getElementById('searchInput').placeholder        = t.placeholder;
+    document.getElementById('sortLabel').textContent          = t.sortBy;
+    document.getElementById('optCountry').textContent         = t.countryName;
+    document.getElementById('optInflation').textContent       = t.inflationRate;
+    document.getElementById('optAsc').textContent             = t.ascending;
+    document.getElementById('optDesc').textContent            = t.descending;
+    document.getElementById('applyBtn').textContent           = t.apply;
+    document.getElementById('labelCountries').textContent     = t.countries;
+    document.getElementById('labelAvg').textContent           = t.avgInflation;
+    document.getElementById('labelMax').textContent           = t.maxInflation;
+    document.getElementById('labelMin').textContent           = t.minInflation;
     document.getElementById('btnEn').style.fontWeight = lang === 'en' ? 'bold' : 'normal';
     document.getElementById('btnSr').style.fontWeight = lang === 'sr' ? 'bold' : 'normal';
 
-    const search = document.getElementById('searchInput').value.toLowerCase();
+    const search   = document.getElementById('searchInput').value.toLowerCase();
     const filtered = allData.filter(d => d.country.toLowerCase().includes(search));
     renderTable(filtered);
 }
