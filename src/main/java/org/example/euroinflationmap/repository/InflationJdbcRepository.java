@@ -59,4 +59,16 @@ public class InflationJdbcRepository {
                      "ON CONFLICT DO NOTHING";
         jdbcTemplate.update(sql, nutsId, country, period, rate);
     }
+
+    public void deleteInflation(String nutsId, String period) {
+        String sql = "DELETE FROM public.hicp_inflacija " +
+                     "WHERE geo = ? AND time_period = ? " +
+                     "AND unit = 'RCH_A' AND coicop18 = 'TOTAL'";
+        jdbcTemplate.update(sql, nutsId, period);
+    }
+    public void deleteCountry(String nutsId) {
+        String sql = "DELETE FROM public.nuts_rg_20m_2024_4326 " +
+                     "WHERE nuts_id = ?";
+        jdbcTemplate.update(sql, nutsId);
+    }
 }

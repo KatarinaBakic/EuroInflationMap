@@ -61,4 +61,22 @@ public class InflationService {
 
         return "Uspešno dodata nova država: " + country;
     }
+
+    public List<InflationProjection> getByRadius(String period, double lat, double lon, double radiusKm) {
+        double radiusMeters = radiusKm * 1000;
+        return inflationRepository.findInflationDataByRadius(period, lat, lon, radiusMeters);
+    }
+
+    public String deleteInflation(String country, String period) {
+        List<String> nutsIds = jdbcRepository.findNutsIdByName(country);
+
+        if (nutsIds.isEmpty()) {
+            return "Država nije pronađena: " + country;
+        }
+
+        String nutsId = nutsIds.get(0);
+        jdbcRepository.deleteInflation(nutsId, period);
+        jdbcRepository.deleteCountry(nutsId);
+        return "Uspešno obrisana inflacija za: " + country + " period: " + period;
+    }
 }

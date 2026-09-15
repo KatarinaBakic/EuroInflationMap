@@ -63,7 +63,7 @@ var portsLayer = L.tileLayer.wms(GEOSERVER_URL, {
     opacity: 0.9
 });
 
-portsLayer.setZIndex(1000);
+//portsLayer.setZIndex(1000);
 
 var baseMaps = {
     "OpenStreetMap": osmLayer,
@@ -109,7 +109,13 @@ function updateWmsLayer(period) {
 }
 
 function drawCountries(data) {
-    if (vectorLayer) map.removeLayer(vectorLayer);
+    console.log("drawCountries pozvan, broj podataka:", data.length);
+    drawnItems.clearLayers();
+    if (vectorLayer) {
+        vectorLayer.clearLayers();
+        map.removeLayer(vectorLayer);
+        vectorLayer = null;
+    }
     const wkt = new Wkt.Wkt();
     const layerGroup = L.layerGroup();
 
@@ -139,16 +145,17 @@ function drawCountries(data) {
                             layer.setStyle({ weight: 2, color: 'white' });
                         },
                         click: function(e) {
+                            if (radiusFilterActive) {
+                                return;
+                            }
                             countryClicked = true;
                             L.DomEvent.stopPropagation(e);
-                            const newValue = prompt(`Unesite novu stopu inflacije za: ${item.country}`);
-                            if (newValue !== null && newValue !== "") {
-                                sendUpdate(item.country, newValue);
-                            }
+                            openUpdateModal(item.country, item.inflation_rate);
                         }
                     });
                 }
             }).addTo(layerGroup);
+            console.log("Broj nacrtanih država:", layerGroup.getLayers().length);
         } catch (err) {
             console.error('Greška kod države: ' + item.country, err);
         }
@@ -203,13 +210,69 @@ function sendUpdate(country, rate) {
     })
         .then(res => res.text())
         .then(msg => {
-            alert(msg);
             loadData(`${API_URL}?period=${period}`);
         })
         .catch(err => console.error('Greška pri slanju:', err));
 }
 
+var radiusFilterActive = false;
+
+
+
+
+function enableRadiusFilter() {
+    radiusFilterActive = true;
+    document.getElementById('radiusBtn').style.background = '#e74c3c';
+    document.getElementById('radiusBtn').textContent = 'Klikni na mapu... (ESC za otkazivanje)';
+
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') disableRadiusFilter();
+    });
+}
+
+function disableRadiusFilter() {
+    radiusFilterActive = false;
+    document.getElementById('radiusBtn').style.background = '';
+    document.getElementById('radiusBtn').textContent = 'Filter po radijusu';
+}
+
+function resetRadius() {
+    if (window.radiusCircle) {
+        map.removeLayer(window.radiusCircle);
+        window.radiusCircle = null;
+    }
+    document.getElementById('resetRadiusBtn').style.display = 'none';
+
+    const period = getCurrentPeriod();
+    loadData(`${API_URL}?period=${period}`);
+}
+
 map.on('click', function(e) {
+    if (radiusFilterActive) {
+        var radiusKm = prompt("Unesite radijus u km:");
+        if (radiusKm && !isNaN(radiusKm)) {
+            var lat    = e.latlng.lat;
+            var lon    = e.latlng.lng;
+            var period = getCurrentPeriod();
+
+            if (window.radiusCircle) {
+                map.removeLayer(window.radiusCircle);
+            }
+            window.radiusCircle = L.circle([lat, lon], {
+                radius: radiusKm * 1000,
+                color: 'blue',
+                fillColor: '#30f',
+                fillOpacity: 0.1
+            }).addTo(map);
+
+            document.getElementById('resetRadiusBtn').style.display = 'inline-block';
+
+            loadData(`/api/inflation/radius?period=${period}&lat=${lat}&lon=${lon}&radiusKm=${radiusKm}`);
+        }
+        disableRadiusFilter();
+        return;
+    }
+
     if (countryClicked || isDrawing) {
         countryClicked = false;
         return;
@@ -225,10 +288,16 @@ const legend = L.control({position: 'bottomright'});
 legend.onAdd = function(map) {
     const div = L.DomUtil.create('div', 'info legend');
     const grades = [-2, 0, 0.5, 1.0, 2.0];
+    const labels = ['-2% i manje', '0% - 0.5%', '0.5% - 1%', '1% - 2%', '2% i više'];
     div.innerHTML = '<strong>Inflacija (%)</strong><br><br>';
     for (let i = 0; i < grades.length; i++) {
-        div.innerHTML += '<i style="background:' + getColor(grades[i] + 0.1) + '"></i> ' +
-            grades[i] + (grades[i+1] ? '&ndash;' + grades[i+1] + '<br>' : '+');
+        div.innerHTML +=
+            '<div style="display:flex; align-items:center; margin-bottom:4px;">' +
+            '<i style="background:' + getColor(grades[i] + 0.1) + '; ' +
+            'width:18px; height:18px; display:inline-block; ' +
+            'margin-right:8px; opacity:0.7; flex-shrink:0;"></i>' +
+            '<span>' + labels[i] + '</span>' +
+            '</div>';
     }
     return div;
 };
@@ -242,15 +311,16 @@ fetch(`${API_URL}/periods`)
             const opt = document.createElement('option');
             opt.value = p;
             opt.text = p;
-            if (p === '2016-03') opt.selected = true;
+            if (p === '2026-03') opt.selected = true;
             select.appendChild(opt);
         });
         select.addEventListener('change', function() {
             updateWmsLayer(this.value);
             loadData(`${API_URL}?period=${this.value}`);
         });
-        loadData(`${API_URL}?period=2016-03`);
-        updateWmsLayer('2016-03');
+        loadData(`${API_URL}?period=2026-03`);
+        updateWmsLayer('2026-03');
+        drawnItems.clearLayers();
     });
 
 var isDrawing = false;
@@ -274,7 +344,9 @@ var drawControl = new L.Control.Draw({
         circlemarker: false
     },
     edit: {
-        featureGroup: drawnItems
+        featureGroup: drawnItems,
+        edit: false,
+        remove: false
     }
 });
 map.addControl(drawControl);
@@ -324,4 +396,53 @@ function sendNewCountry(nutsId, country, rate, period, wkt) {
             loadData(`${API_URL}?period=${period}`);
         })
         .catch(err => console.error('Greška:', err));
+}
+
+function submitDeleteInflation() {
+    var country = currentCountry;
+    if (confirm('Da li ste sigurni da želite da obrišete podatke za: ' + country + '?')) {
+        closeUpdateModal();
+        deleteInflation(country);
+    }
+}
+
+function deleteInflation(country) {
+    const period = getCurrentPeriod();
+    fetch(`${API_URL}/delete-inflation?country=${encodeURIComponent(country)}&period=${period}`, {
+        method: 'DELETE'
+    })
+        .then(res => res.text())
+        .then(msg => {
+          //  alert(msg);
+            loadData(`${API_URL}?period=${period}`);
+        })
+        .catch(err => console.error('Greška pri brisanju:', err));
+}
+
+var currentCountry = null;
+
+function openUpdateModal(country, currentRate) {
+    currentCountry = country;
+    console.log("Opening modal for:", country, currentRate);
+    document.getElementById('updateModalTitle').textContent =  'Izmena inflacije za: ' + country;
+    document.getElementById('modalInflationRate').value = currentRate;
+    document.getElementById('updateInflationModal').classList.add('active');
+}
+
+function closeUpdateModal() {
+    currentCountry = null;
+    document.getElementById('modalInflationRate').value = '';
+    document.getElementById('updateInflationModal').classList.remove('active');
+}
+
+function submitUpdateInflation() {
+    var rate = document.getElementById('modalInflationRate').value;
+    if (!rate) {
+        alert('Molimo unesite stopu inflacije!');
+        return;
+    }
+    var country = currentCountry;
+
+    closeUpdateModal();
+    sendUpdate(country, rate);
 }

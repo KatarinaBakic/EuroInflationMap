@@ -82,4 +82,19 @@ public class InflationController {
             return ResponseEntity.status(500).body("Greška: " + e.getMessage());
         }
     }
+    @GetMapping("/radius")
+    public List<InflationProjection> getByRadius(@RequestParam String period, @RequestParam double lat, @RequestParam double lon, @RequestParam double radiusKm) {
+        return inflationService.getByRadius(period, lat, lon, radiusKm);
+    }
+
+    @DeleteMapping("/delete-inflation")
+    public ResponseEntity<String> deleteInflation(@RequestParam String country, @RequestParam String period) {
+        try {
+            String result = inflationService.deleteInflation(country, period);
+            return ResponseEntity.ok(result);
+        } catch (Exception e) {
+            e.printStackTrace();
+            return ResponseEntity.status(500).body("Greška: " + e.getMessage());
+        }
+    }
 }

@@ -11,7 +11,7 @@ fetch(`${API_URL}/periods`)
             const opt = document.createElement('option');
             opt.value = p;
             opt.text = p;
-            if (p === '2016-03') opt.selected = true;
+            if (p === '2026-03') opt.selected = true;
             select.appendChild(opt);
         });
 
@@ -19,7 +19,7 @@ fetch(`${API_URL}/periods`)
             loadData(this.value);
         });
 
-        loadData('2016-03');
+        loadData('2026-03');
     });
 
 function loadData(period) {

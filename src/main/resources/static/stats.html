@@ -29,10 +29,10 @@
 <h1><i class="fa-solid fa-chart-bar"></i> <span id="pageTitle">Euro Inflation Statistics</span></h1>
 
 <div class="controls-stats">
-    <label id="searchLabelPeriod">Search:</label>
+    <label id="searchLabelPeriod">Period:</label>
     <select id="periodSelect"></select>
 
-    <label id="searchLabelCountry">Search:</label>
+    <label id="searchLabelCountry">Country name:</label>
     <input type="text" id="searchInput" placeholder="Country name..." oninput="filterTable()"/>
 
     <label id="sortLabel">Sort by:</label>
@@ -72,9 +72,9 @@
     <thead>
     <tr>
         <th>#</th>
-        <th id="thCountry" onclick="sortByColumn('country')">Country ↕</th>
-        <th id="thNuts" onclick="sortByColumn('nuts_id')">NUTS ID ↕</th>
-        <th id="thRate" onclick="sortByColumn('inflation_rate')">Inflation rate ↕</th>
+        <th id="thCountry" onclick="sortByColumn('country')">Country</th>
+        <th id="thNuts" onclick="sortByColumn('nuts_id')">NUTS ID</th>
+        <th id="thRate" onclick="sortByColumn('inflation_rate')">Inflation rate</th>
         <th id="thViz">Visualization</th>
     </tr>
     </thead>
