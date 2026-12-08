@@ -100,16 +100,33 @@ Osnovna putanja: `http://localhost:8080/api/inflation`
 - GeoServer (port `8081`)
 
 ### 1. Baza podataka
-1. Napraviti bazu `eurostat_gis` i uključiti PostGIS:
-   ```sql
+1. Napraviti bazu eurostat_gis.
+2. Uključiti PostGIS:
    CREATE EXTENSION postgis;
-   ```
-2. Učitati podatke iz skripte `database/eurostat_gis.sql`.
 
+3. Učitati podatke prema odeljku Priprema podataka.
+4. Napraviti pogled v_inflation_map, koji spaja inflaciju sa granicama država:
+
+CREATE VIEW v_inflation_map AS
+SELECT n.gid, n.nuts_id, n.name_latn AS country,
+       h.time_period, h.obs_value AS inflation_rate, n.geom
+FROM nuts_rg_20m_2024_4326 n
+JOIN hicp_inflacija h ON h.geo = n.nuts_id
+WHERE n.levl_code = 0
+  AND h.unit = 'RCH_A'
+  AND h.coicop18 = 'TOTAL';
+
+ 
 ### 2. GeoServer
 1. Napraviti workspace **`gis_projekat`**.
 2. Dodati PostGIS izvor podataka (store) koji se povezuje na bazu `eurostat_gis`.
-3. Objaviti slojeve: `v_inflation_param`, `nuts2_regions`, `capitals_europe`, `natural_earth_3857`, `TOPO-WMS`, `ne_10m_urban_areas_3857`, `ne_10m_ports_3857`.
+3. Napraviti sloj v_inflation_param kao parametarski SQL View (Layers → Add a new layer → Configure new SQL view), sa parametrom time_period:
+
+  SELECT gid, nuts_id, country, time_period, inflation_rate, geom
+  FROM v_inflation_map
+  WHERE time_period = '%time_period%'
+  
+4.  Objaviti slojeve: `v_inflation_param`, `nuts2_regions`, `capitals_europe`, `natural_earth_3857`, `TOPO-WMS`, `ne_10m_urban_areas_3857`, `ne_10m_ports_3857`.
 
 ### 3. Podešavanje aplikacije
 U `src/main/resources/application.properties` upisati podatke za bazu:
