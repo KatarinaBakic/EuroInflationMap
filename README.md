@@ -75,7 +75,7 @@ Baza: `eurostat_gis` (PostgreSQL sa ekstenzijom PostGIS)
 | `nuts_rg_20m_2024_4326` | granice NUTS regiona (Eurostat GISCO, 2024, EPSG:4326) |
 | `hicp_inflacija` | podaci o inflaciji (Eurostat HICP, `unit = RCH_A`, `coicop18 = TOTAL`) |
 | `v_inflation_map` | pogled koji spaja inflaciju sa geometrijom država; koristi ga REST API |
-| `v_inflation_param` | pogled objavljen kao WMS sloj na GeoServer-u |
+| `v_inflation_param` | parametarski SQL View u GeoServer-u (po periodu), objavljen kao WMS sloj |
 
 ## REST API
 
@@ -100,13 +100,17 @@ Osnovna putanja: `http://localhost:8080/api/inflation`
 - GeoServer (port `8081`)
 
 ### 1. Baza podataka
-1. Napraviti bazu eurostat_gis.
+1. Napraviti bazu `eurostat_gis`.
 2. Uključiti PostGIS:
-   CREATE EXTENSION postgis;
 
-3. Učitati podatke prema odeljku Priprema podataka.
-4. Napraviti pogled v_inflation_map, koji spaja inflaciju sa granicama država:
+```sql
+CREATE EXTENSION postgis;
+```
 
+3. Učitati podatke prema odeljku **Priprema podataka**.
+4. Napraviti pogled `v_inflation_map`, koji spaja inflaciju sa granicama država:
+
+```sql
 CREATE VIEW v_inflation_map AS
 SELECT n.gid, n.nuts_id, n.name_latn AS country,
        h.time_period, h.obs_value AS inflation_rate, n.geom
@@ -115,18 +119,20 @@ JOIN hicp_inflacija h ON h.geo = n.nuts_id
 WHERE n.levl_code = 0
   AND h.unit = 'RCH_A'
   AND h.coicop18 = 'TOTAL';
+```
 
- 
 ### 2. GeoServer
 1. Napraviti workspace **`gis_projekat`**.
 2. Dodati PostGIS izvor podataka (store) koji se povezuje na bazu `eurostat_gis`.
-3. Napraviti sloj v_inflation_param kao parametarski SQL View (Layers → Add a new layer → Configure new SQL view), sa parametrom time_period:
+3. Napraviti sloj **`v_inflation_param`** kao parametarski SQL View (*Layers → Add a new layer → Configure new SQL view*), sa parametrom `time_period`:
 
-  SELECT gid, nuts_id, country, time_period, inflation_rate, geom
-  FROM v_inflation_map
-  WHERE time_period = '%time_period%'
-  
-4.  Objaviti slojeve: `v_inflation_param`, `nuts2_regions`, `capitals_europe`, `natural_earth_3857`, `TOPO-WMS`, `ne_10m_urban_areas_3857`, `ne_10m_ports_3857`.
+```sql
+SELECT gid, nuts_id, country, time_period, inflation_rate, geom
+FROM v_inflation_map
+WHERE time_period = '%time_period%'
+```
+
+4. Objaviti ostale slojeve: `nuts2_regions`, `capitals_europe`, `natural_earth_3857`, `TOPO-WMS`, `ne_10m_urban_areas_3857`, `ne_10m_ports_3857`.
 
 ### 3. Podešavanje aplikacije
 U `src/main/resources/application.properties` upisati podatke za bazu:
@@ -144,6 +150,25 @@ spring.datasource.password=VASA_LOZINKA
 Aplikacija je dostupna na:
 - karta: **http://localhost:8080/index.html**
 - statistika: **http://localhost:8080/stats.html**
+
+## Priprema podataka
+
+Baza se puni javno dostupnim podacima Eurostat-a.
+
+**Granice država (GISCO)**
+1. Sa stranice [GISCO – NUTS](https://ec.europa.eu/eurostat/web/gisco/geodata/statistical-units/territorial-units-statistics) preuzeti NUTS 2024, razmera **1:20 Million**, projekcija **EPSG:4326**, format **SHP** (regioni, `RG`).
+2. Uvesti fajl `NUTS_RG_20M_2024_4326.shp` u tabelu `nuts_rg_20m_2024_4326`, na primer pomoću QGIS-a (*DB Manager → Import Layer*) ili komandom:
+
+```bash
+shp2pgsql -s 4326 -I NUTS_RG_20M_2024_4326.shp public.nuts_rg_20m_2024_4326 | psql -d eurostat_gis
+```
+
+**Inflacija (HICP)**
+1. U Eurostat bazi podataka otvoriti skup **HICP – monthly data (annual rate of change)**, iz grupe *Harmonised index of consumer prices (HICP) – ECOICOP ver. 2*.
+2. Filtrirati: `unit = RCH_A` (godišnja stopa promene) i `coicop18 = TOTAL` (ukupan indeks), a zatim preuzeti podatke kao **CSV**.
+3. Uvesti CSV u tabelu `hicp_inflacija`, sa kolonama `geo`, `geo_desc`, `time_period`, `obs_value`, `unit`, `coicop18`.
+
+Kodovi država u podacima o inflaciji (`geo`) odgovaraju kodovima `nuts_id` na nivou 0, pa pogled `v_inflation_map` spaja ove dve tabele.
 
 ## Izvori podataka
 - [Eurostat – HICP (stope inflacije)](https://ec.europa.eu/eurostat/web/hicp)
